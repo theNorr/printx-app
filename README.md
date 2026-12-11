@@ -12,7 +12,7 @@ for the overview, the protocol and the print format.
 
 Get `printx.apk` from the newest [release](https://github.com/theNorr/printx-app/releases)
 and open it on your phone (Android asks you to allow installs from your browser or file
-manager once). Every push to `main` is built, tested and signed by GitHub Actions.
+manager once). Every push to `main` is built, tested and signed by GitHub Actions. The APK is for 64-bit ARM phones (practically every phone from the last years).
 
 ## Features
 
