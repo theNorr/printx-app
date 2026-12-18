@@ -53,4 +53,20 @@ void main() {
     expect(col.swaths.length, greaterThanOrEqualTo(2)); // lead + content
     expect(col.swaths.first.length, kColorSize);
   });
+
+  test('A4 kit layout: half-feed steps, density byte', () {
+    const w = 100, h = 400;
+    final rgba = Uint8List(w * h * 4)..fillRange(0, w * h * 4, 0); // all black
+    for (var i = 3; i < rgba.length; i += 4) {
+      rgba[i] = 255;
+    }
+    final hi = render(RenderJob(rgba, w, h, color: false, widthMm: 20, trim: false, kit: 'high'));
+    final lo = render(RenderJob(rgba, w, h, color: false, widthMm: 20, trim: false, kit: 'low'));
+    expect(hi.extra, 1);
+    expect(lo.extra, 0);
+    expect(hi.rows, lo.rows);
+    expect(hi.swaths.length, (hi.rows - 1) ~/ 84 + 1);
+    expect(lo.swaths.length, (lo.rows - 1) ~/ 168 + 1);
+    expect(render(RenderJob(rgba, w, h, color: true, widthMm: 20, kit: 'high')).color, isFalse);
+  });
 }

@@ -110,6 +110,49 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('How you print', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'handheld', label: Text('By hand'), icon: Icon(Icons.pan_tool_outlined)),
+                      ButtonSegment(value: 'a4kit', label: Text('A4 kit'), icon: Icon(Icons.description_outlined)),
+                    ],
+                    selected: {settings.mode},
+                    onSelectionChanged: (s) => settings.setMode(s.first),
+                  ),
+                ),
+                if (settings.kit) ...[
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    const Expanded(child: Text('Print density')),
+                    SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 'low', label: Text('Low')),
+                        ButtonSegment(value: 'high', label: Text('High')),
+                      ],
+                      selected: {settings.density},
+                      onSelectionChanged: (s) => settings.setDensity(s.first),
+                    ),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(
+                    settings.color
+                        ? 'The A4 kit prints in black only for now. Use the black cartridge.'
+                        : 'High prints every line twice: darker and more even, but slower.',
+                    style: TextStyle(color: settings.color ? cs.error : cs.onSurfaceVariant, fontSize: 13),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+          const SizedBox(height: 8),
           Row(children: [
             Expanded(child: _BigTile(icon: Icons.image_outlined, label: 'Image', onTap: _pickImage)),
             const SizedBox(width: 8),
@@ -131,9 +174,12 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.swipe_rounded, color: cs.primary),
                 const SizedBox(width: 12),
-                const Expanded(
-                    child: Text('After you press Print, hold the Print X flat on the paper and sweep it '
-                        'once per strip. The app tells you which strip is next.')),
+                Expanded(
+                    child: Text(settings.kit
+                        ? 'Put a sheet in the A4 kit before you press Print. The kit moves the printer '
+                            'and feeds the paper by itself.'
+                        : 'After you press Print, hold the Print X flat on the paper and sweep it '
+                            'once per strip. The app tells you which strip is next.')),
               ]),
             ),
           ),

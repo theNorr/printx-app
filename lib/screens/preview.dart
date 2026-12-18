@@ -74,7 +74,6 @@ class _PrintPreviewState extends State<PrintPreview> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final r = _result;
-    final vdpi = (r?.color ?? false) ? kVdpiColor : kVdpiMono;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
@@ -89,7 +88,7 @@ class _PrintPreviewState extends State<PrintPreview> {
           if (_image != null && r != null)
             AspectRatio(
               // printer pixels are not square: columns at 214 dpi, rows at 305/341 dpi
-              aspectRatio: (r.cols / kHdpi) / (r.rows / vdpi),
+              aspectRatio: (r.cols / r.hdpi) / (r.rows / r.vdpi),
               child: RawImage(image: _image, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
             )
           else if (!_busy)
@@ -101,8 +100,8 @@ class _PrintPreviewState extends State<PrintPreview> {
       if (r != null && r.cols > 0)
         Text(
           '${r.widthMm.toStringAsFixed(0)} × ${r.heightMm.toStringAsFixed(0)} mm · '
-          '${r.swaths.length} ${r.swaths.length == 1 ? 'sweep' : 'sweeps'} · '
-          '${r.color ? 'colour' : 'black'}',
+          '${r.swaths.length} ${r.kit != null ? 'strips' : (r.swaths.length == 1 ? 'sweep' : 'sweeps')} · '
+          '${r.kit != null ? 'A4 kit, ${r.kit} density' : (r.color ? 'colour' : 'black')}',
           textAlign: TextAlign.center,
           style: TextStyle(color: cs.onSurfaceVariant),
         ),

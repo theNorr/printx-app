@@ -136,7 +136,8 @@ class PrintXConnection {
   /// Send all swaths. The printer prints each one while the user sweeps it over the paper.
   /// Returns false if cancelled (the job is then ended cleanly with an empty last swath).
   Future<bool> printSwaths(List<Uint8List> swaths, bool color,
-      {void Function(PrintProgress)? onProgress,
+      {int extra = 0, // A4 kit: 1 = high density
+      void Function(PrintProgress)? onProgress,
       bool Function()? isCancelled,
       Duration passTimeout = const Duration(minutes: 5)}) async {
     if (swaths.isEmpty) return true;
@@ -160,7 +161,7 @@ class PrintXConnection {
       if (cancelled) data = color ? blankColor() : blankMono();
       final flag = n == 0 ? 0xa1 : (n == last || cancelled) ? 0xa3 : 0xa2;
       final len = data.length;
-      await _cmd(0x54, [(len >> 24) & 255, (len >> 16) & 255, (len >> 8) & 255, len & 255, flag, mode, 0]);
+      await _cmd(0x54, [(len >> 24) & 255, (len >> 16) & 255, (len >> 8) & 255, len & 255, flag, mode, extra]);
       try {
         await _wait(0x54, const Duration(seconds: 10));
         await _send(data);

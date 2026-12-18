@@ -92,7 +92,7 @@ class _TextScreenState extends State<TextScreen> {
     if (bytes == null || !mounted) return;
     setState(() {
       _job = RenderJob(Uint8List.view(bytes.buffer), w, h,
-          color: settings.color, widthMm: w / _pxPerMm, trim: !_frame, dither: false);
+          color: settings.color, widthMm: w / _pxPerMm, trim: !_frame, dither: false, kit: settings.kitDensity);
     });
   }
 

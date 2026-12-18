@@ -23,6 +23,13 @@ const double kVdpiMono = 341.4; // rows per inch, mono
 const double kVdpiColor = 305.0; // rows per inch, colour
 const double kMaxMm = 180.0;
 
+// A4 kit (captured from the PrinterX app): the kit feeds the paper itself. Rows are at the
+// nozzle pitch (1/300"), columns ~218/inch. Low density: one feed (168 rows) per swath,
+// high: half a feed (84 rows), so every line is printed by two passes. Mono only.
+const double kKitHdpi = 218.0;
+const double kKitVdpi = 300.0;
+const Map<String, int> kKitStep = {'low': 168, 'high': 84};
+
 const List<int> _order = [0, 3, 1, 4, 2, 5, 6, 9, 7, 10, 8, 11];
 const List<int> _gbyte = [0, 1, 4, 5];
 const List<int> _k0 = [7, 4, 1]; // Y, M, C
@@ -276,8 +283,14 @@ class RenderResult {
   final int cols, rows; // printer pixels
   final double widthMm, heightMm;
   final Uint8List previewRgba; // cols x rows, what the printer will put on paper
+  final String? kit; // null = handheld, else A4 kit density 'high' | 'low'
+  final double hdpi, vdpi; // pixel size of the preview
 
-  RenderResult(this.swaths, this.color, this.cols, this.rows, this.widthMm, this.heightMm, this.previewRgba);
+  RenderResult(this.swaths, this.color, this.cols, this.rows, this.widthMm, this.heightMm, this.previewRgba,
+      {this.kit, this.hdpi = kHdpi, this.vdpi = kVdpiMono});
+
+  /// Last byte of the swath header: A4 kit density (0 = handheld or low, 1 = high).
+  int get extra => kit == 'high' ? 1 : 0;
 }
 
 class RenderJob {
@@ -287,25 +300,65 @@ class RenderJob {
   final double widthMm;
   final bool trim;
   final bool dither;
+  final String? kit; // null = handheld, else A4 kit density 'high' | 'low'
 
   RenderJob(this.rgba, this.width, this.height,
-      {required this.color, required this.widthMm, this.trim = true, this.dither = true});
+      {required this.color, required this.widthMm, this.trim = true, this.dither = true, this.kit});
 }
 
 /// Full pipeline: RGBA image -> printer swaths + preview. Run it in an isolate.
 RenderResult render(RenderJob job) {
-  var im = PxImage.fromRgba(job.rgba, job.width, job.height, gray: !job.color);
+  final color = job.color && job.kit == null; // the A4 kit prints mono only (for now)
+  var im = PxImage.fromRgba(job.rgba, job.width, job.height, gray: !color);
   if (job.trim) {
     final t = im.trim();
     if (t == null) {
-      return RenderResult([], job.color, 0, 0, 0, 0, Uint8List(0));
+      return RenderResult([], color, 0, 0, 0, 0, Uint8List(0), kit: job.kit);
     }
     // keep the physical scale: trimmed part gets its share of the requested width
     final mm = job.widthMm * t.width / im.width;
     im = t;
-    return _encode(im, job.color, math.min(mm, kMaxMm), job.dither);
+    return job.kit != null
+        ? _encodeKit(im, math.min(mm, kMaxMm), job.dither, job.kit!)
+        : _encode(im, color, math.min(mm, kMaxMm), job.dither);
   }
-  return _encode(im, job.color, math.min(job.widthMm, kMaxMm), job.dither);
+  return job.kit != null
+      ? _encodeKit(im, math.min(job.widthMm, kMaxMm), job.dither, job.kit!)
+      : _encode(im, color, math.min(job.widthMm, kMaxMm), job.dither);
+}
+
+/// A4 kit: swath n holds raster rows n*step .. n*step+167, like the PrinterX app.
+RenderResult _encodeKit(PxImage im, double widthMm, bool dither, String density) {
+  final cols = (widthMm / 25.4 * kKitHdpi).round().clamp(1, kNcol);
+  final rows = math.max(1, (im.height * cols / im.width * kKitVdpi / kKitHdpi).round());
+  final sc = (im.channels == 1 ? im : im.convert(1)).scale(cols, rows);
+  final ink = sc.dither(0, enabled: dither);
+  final preview = Uint8List(cols * rows * 4);
+  for (var i = 0; i < cols * rows; i++) {
+    final v = ink[i] != 0 ? 0 : 255;
+    preview[i * 4] = v;
+    preview[i * 4 + 1] = v;
+    preview[i * 4 + 2] = v;
+    preview[i * 4 + 3] = 255;
+  }
+  final step = kKitStep[density] ?? 84;
+  final nsw = (rows - 1) ~/ step + 1;
+  final swaths = <Uint8List>[];
+  final buf = Uint8List(kRows * kNcol);
+  for (var s = 0; s < nsw; s++) {
+    final flip = s % 2 == 0; // bidirectional: even swaths are mirrored
+    buf.fillRange(0, buf.length, 0);
+    for (var r = 0; r < kRows; r++) {
+      final y = s * step + r;
+      if (y >= rows) break;
+      for (var x = 0; x < cols; x++) {
+        if (ink[y * cols + x] != 0) buf[r * kNcol + (flip ? kNcol - 1 - x : x)] = 1;
+      }
+    }
+    swaths.add(encodeMono(buf));
+  }
+  return RenderResult(swaths, false, cols, rows, cols / kKitHdpi * 25.4, rows / kKitVdpi * 25.4, preview,
+      kit: density, hdpi: kKitHdpi, vdpi: kKitVdpi);
 }
 
 RenderResult _encode(PxImage im, bool color, double widthMm, bool dither) {
@@ -375,5 +428,5 @@ RenderResult _encode(PxImage im, bool color, double widthMm, bool dither) {
       swaths.removeLast();
     }
   }
-  return RenderResult(swaths, color, cols, rows, realMm, heightMm, preview);
+  return RenderResult(swaths, color, cols, rows, realMm, heightMm, preview, hdpi: kHdpi, vdpi: vdpi);
 }

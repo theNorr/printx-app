@@ -75,7 +75,7 @@ class _ImageScreenState extends State<ImageScreen> {
     if (d == null) return null;
     if (_rotate) d = _rotated ??= _rotate90(d);
     return RenderJob(d.rgba, d.width, d.height,
-        color: settings.color, widthMm: _widthMm, trim: settings.trimMargins, dither: settings.dither);
+        color: settings.color, widthMm: _widthMm, trim: settings.trimMargins, dither: settings.dither, kit: settings.kitDensity);
   }
 
   @override

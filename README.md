@@ -21,8 +21,10 @@ manager once). Every push to `main` is built, tested and signed by GitHub Action
 * **Text and labels**: letter height in mm, bold, alignment, optional label frame
 * **Share → Print X** from any app, for images and text
 * **Finds the printer** on your network or on its own Wi-Fi (192.168.4.1), or enter its address
-* Black or tri-color cartridge, cancel during printing, and the app tells you which strip
-  to sweep next
+* **By hand or in the A4 kit**: in the kit the printer is moved and the paper fed
+  automatically; low or high print density (high prints every line twice)
+* Black or tri-color cartridge (the A4 kit prints black only), cancel during printing, and
+  the app tells you which strip to sweep next
 * Light and dark theme
 
 Works with the stock firmware over the printer's own Wi-Fi, and on your home network after

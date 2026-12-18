@@ -44,6 +44,7 @@ class _PrintSheetState extends State<_PrintSheet> {
       final ok = await c.printSwaths(
         widget.result.swaths,
         widget.result.color,
+        extra: widget.result.extra,
         onProgress: (p) {
           if (mounted) setState(() {
             _pass = p.pass;
@@ -70,6 +71,7 @@ class _PrintSheetState extends State<_PrintSheet> {
     final finished = _state == _State.done || _state == _State.cancelled || _state == _State.failed;
     // with a colour job the first strip is the printer's blank lead-in
     final leadIn = widget.result.color && _pass == 1;
+    final kit = widget.result.kit != null;
 
     Widget body;
     switch (_state) {
@@ -81,12 +83,15 @@ class _PrintSheetState extends State<_PrintSheet> {
         ]);
       case _State.printing:
         body = Column(children: [
-          Text(_total == 0 ? 'Sending...' : 'Sweep strip $_pass of $_total', style: t.headlineSmall),
+          Text(_total == 0 ? 'Sending...' : (kit ? 'Printing strip $_pass of $_total' : 'Sweep strip $_pass of $_total'),
+              style: t.headlineSmall),
           const SizedBox(height: 6),
           Text(
-            leadIn
-                ? 'First a short empty pass - sweep once to start.'
-                : 'Hold the Print X flat on the paper and sweep it once.',
+            kit
+                ? 'The A4 kit moves the printer and feeds the paper by itself.'
+                : leadIn
+                    ? 'First a short empty pass - sweep once to start.'
+                    : 'Hold the Print X flat on the paper and sweep it once.',
             textAlign: TextAlign.center,
             style: TextStyle(color: cs.onSurfaceVariant),
           ),
