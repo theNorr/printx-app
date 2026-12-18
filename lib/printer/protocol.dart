@@ -141,7 +141,9 @@ class PrintXConnection {
       Duration passTimeout = const Duration(minutes: 5)}) async {
     if (swaths.isEmpty) return true;
     final list = [...swaths];
-    if (list.length == 1) list.add(color ? blankColor() : blankMono()); // must end with A3
+    final padded = list.length == 1;
+    if (padded) list.add(color ? blankColor() : blankMono()); // a job must end with an A3 swath
+    final total = swaths.length; // what the user has to sweep
 
     await _cmd(0x5a);
     try {
@@ -166,10 +168,12 @@ class PrintXConnection {
       } on TimeoutException {
         throw PrinterException('Transfer of strip ${n + 1} failed');
       }
-      onProgress?.call(PrintProgress(n + 1, list.length, true));
+      // the empty end-of-job swath needs no sweep and the printer doesn't confirm it
+      final isPad = (padded && n == last) || cancelled;
+      if (!isPad) onProgress?.call(PrintProgress(n + 1, total, true));
       _lastHb = DateTime.now();
       try {
-        await _wait(0x18, passTimeout, heartbeat: true);
+        await _wait(0x18, isPad ? const Duration(seconds: 3) : passTimeout, heartbeat: true);
       } on TimeoutException {
         if (flag != 0xa3) throw PrinterException('No sweep for strip ${n + 1} - job stopped');
       }
